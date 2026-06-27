@@ -15,7 +15,9 @@ from bench.utils.bench import update_common_site_config
 from bench.exceptions import CommandFailedError
 
 
-def setup_letsencrypt(site, custom_domain, bench_path, interactive, custom_server):
+def setup_letsencrypt(
+	site, custom_domain, bench_path, interactive, custom_server, authenticator="standalone"
+):
 
 	site_path = os.path.join(bench_path, "sites", site, "site_config.json")
 	if not os.path.exists(os.path.dirname(site_path)):
@@ -44,16 +46,16 @@ def setup_letsencrypt(site, custom_domain, bench_path, interactive, custom_serve
 		print("You cannot setup SSL without DNS Multitenancy")
 		return
 
-	create_config(site, custom_domain, custom_server)
+	create_config(site, custom_domain, custom_server, authenticator)
 	run_certbot_and_setup_ssl(site, custom_domain, bench_path, interactive)
 	setup_crontab()
 
 
-def create_config(site, custom_domain, custom_server):
+def create_config(site, custom_domain, custom_server, authenticator="standalone"):
 	config = (
 		bench.config.env()
 		.get_template("letsencrypt.cfg")
-		.render(domain=custom_domain or site, server=custom_server)
+		.render(domain=custom_domain or site, server=custom_server, authenticator=authenticator)
 	)
 	config_path = f"/etc/letsencrypt/configs/{custom_domain or site}.cfg"
 	create_dir_if_missing(config_path)

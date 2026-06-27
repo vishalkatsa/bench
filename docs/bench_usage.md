@@ -150,7 +150,7 @@ The setup commands used for setting up the Frappe environment in context of the 
  - **ssh-port**: Set SSH Port for system
  - **reload-nginx**: Checks NGINX config file and reloads service
  - **supervisor**: Generate configuration for supervisor
- - **lets-encrypt**: Setup lets-encrypt SSL for site
+ - **lets-encrypt**: Setup lets-encrypt SSL for site. Use `--authenticator nginx` to let Certbot use the nginx authenticator instead of the default `standalone` authenticator. This can be useful for setups that prefer nginx-managed HTTP-01 challenges.
  - **wildcard-ssl**: Setup wildcard SSL certificate for multi-tenant bench
 
  - **add-domain**: Add a custom domain to a particular site

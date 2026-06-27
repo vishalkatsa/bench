@@ -26,10 +26,11 @@ class TestLetsEncryptConfig(unittest.TestCase):
 		mock_template = MagicMock()
 		mock_env.return_value.get_template.return_value = mock_template
 
-		def render_side_effect(domain, server=None):
+		def render_side_effect(domain, server=None, authenticator="standalone"):
 			content = f"domain = {domain}\n"
 			if server:
 				content += f"server = {server}\n"
+			content += f"authenticator = {authenticator}\n"
 			return content
 
 		mock_template.render.side_effect = render_side_effect
@@ -43,6 +44,7 @@ class TestLetsEncryptConfig(unittest.TestCase):
 		mock_template.render.assert_called_with(
 			domain="site1.local",
 			server="https://acme-staging-v02.api.letsencrypt.org/directory",
+			authenticator="standalone",
 		)
 
 		handle = mock_file()
@@ -59,10 +61,11 @@ class TestLetsEncryptConfig(unittest.TestCase):
 		mock_template = MagicMock()
 		mock_env.return_value.get_template.return_value = mock_template
 
-		def render_side_effect(domain, server=None):
+		def render_side_effect(domain, server=None, authenticator="standalone"):
 			content = f"domain = {domain}\n"
 			if server:
 				content += f"server = {server}\n"
+			content += f"authenticator = {authenticator}\n"
 			return content
 
 		mock_template.render.side_effect = render_side_effect
@@ -72,11 +75,36 @@ class TestLetsEncryptConfig(unittest.TestCase):
 		mock_template.render.assert_called_with(
 			domain="site1.local",
 			server=None,
+			authenticator="standalone",
 		)
 
 		handle = mock_file()
 		written = handle.write.call_args[0][0]
 		self.assertNotIn("server =", written)
+
+	@patch("bench.config.lets_encrypt.create_dir_if_missing")
+	@patch("bench.config.env")
+	@patch("builtins.open", new_callable=mock_open)
+	def test_create_config_with_nginx_authenticator(self, mock_file, mock_env, mock_create_dir):
+		mock_template = MagicMock()
+		mock_env.return_value.get_template.return_value = mock_template
+
+		def render_side_effect(domain, server=None, authenticator="standalone"):
+			return f"domain = {domain}\nauthenticator = {authenticator}\n"
+
+		mock_template.render.side_effect = render_side_effect
+
+		lets_encrypt.create_config("site1.local", None, None, authenticator="nginx")
+
+		mock_template.render.assert_called_with(
+			domain="site1.local",
+			server=None,
+			authenticator="nginx",
+		)
+
+		handle = mock_file()
+		written = handle.write.call_args[0][0]
+		self.assertIn("authenticator = nginx", written)
 
 	@patch("bench.config.lets_encrypt.service")
 	@patch("bench.config.lets_encrypt.make_nginx_conf")
@@ -141,7 +169,7 @@ class TestLetsEncryptConfig(unittest.TestCase):
 
 		expected_cmd = (
 			"/usr/bin/certbot certonly --manual --preferred-challenges=dns "
-			"--email test@example.com  "
+			"--email test@example.com "
 			"--agree-tos -d example.com -d *.example.com"
 		)
 		mock_exec.assert_called_with(expected_cmd)

@@ -164,13 +164,20 @@ def set_ssh_port(port, force=False):
 	help="Custom ACME server URL",
 )
 @click.option(
+	"--authenticator",
+	default="standalone",
+	type=click.Choice(["standalone", "nginx"]),
+	show_default=True,
+	help="Certbot authenticator to use for certificate issuance",
+)
+@click.option(
 	"-n",
 	"--non-interactive",
 	default=False,
 	is_flag=True,
 	help="Run command non-interactively. This flag restarts nginx and runs certbot non interactively. Shouldn't be used on 1'st attempt",
 )
-def setup_letsencrypt(site, custom_domain, custom_server, non_interactive):
+def setup_letsencrypt(site, custom_domain, custom_server, authenticator, non_interactive):
 	from bench.config.lets_encrypt import setup_letsencrypt
 
 	setup_letsencrypt(
@@ -179,6 +186,7 @@ def setup_letsencrypt(site, custom_domain, custom_server, non_interactive):
 		bench_path=".",
 		interactive=not non_interactive,
 		custom_server=custom_server,
+		authenticator=authenticator,
 	)
 
 
